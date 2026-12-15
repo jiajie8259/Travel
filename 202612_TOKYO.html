@@ -234,6 +234,10 @@
 
     /* 小卡外觀（框線／圓角／間距）完全不變，只在外圍加虛線當剪裁參考線 */
     .card-grid { grid-template-columns: repeat(2, 1fr) !important; }
+    .card-sec-title { break-before: page; margin: 0 0 0.8rem; }
+    #card-section.hide-itin #card-grid, #card-section.hide-trans #card-trans, #card-section.hide-trans #card-trans-title,
+    #card-section.hide-food #card-food, #card-section.hide-food #card-food-title { display:none !important; }
+    .mini-card { break-inside: avoid; }
     .mini-card {
       outline: 1.5px dashed #999 !important;
       outline-offset: 10px !important;
@@ -241,6 +245,9 @@
   }
 
   /* ── CARD PRINT PAGE ── */
+  .card-sec-title { font-size:1rem; margin:2rem 0 0.8rem; padding-top:1rem; border-top:2px solid var(--ink); }
+  #card-section.hide-itin #card-grid, #card-section.hide-trans #card-trans, #card-section.hide-trans #card-trans-title,
+  #card-section.hide-food #card-food, #card-section.hide-food #card-food-title { display:none; }
   #card-section {
     max-width: 960px;
     margin: 0 auto;
@@ -1598,7 +1605,17 @@
     <h2 style="margin:0;">✂ 隨身小卡 — 每天一張，列印後剪開攜帶</h2>
     <button onclick="window.print()" style="font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;padding:0.45rem 1rem;border:1.5px solid var(--ink);border-radius:4px;background:transparent;cursor:pointer;color:var(--ink);transition:all 0.15s;flex-shrink:0;">🖨 列印小卡</button>
   </div>
+  <div class="no-print" style="display:flex;gap:1.2rem;flex-wrap:wrap;align-items:center;margin:0.8rem 0 0.2rem;font-size:0.82rem;">
+    <span style="color:var(--muted);font-family:'DM Mono',monospace;font-size:0.72rem;">列印內容：</span>
+    <label><input type="checkbox" id="cs-itin" checked onchange="cardsExtraRender()"> 行程小卡</label>
+    <label><input type="checkbox" id="cs-trans" checked onchange="cardsExtraRender()"> 🚃 交通</label>
+    <label><input type="checkbox" id="cs-food" checked onchange="cardsExtraRender()"> 🍜 美食</label>
+  </div>
   <div id="card-grid" class="card-grid"></div>
+  <h3 class="card-sec-title" id="card-trans-title">🚃 交通小卡</h3>
+  <div id="card-trans" class="card-grid"></div>
+  <h3 class="card-sec-title" id="card-food-title">🍜 美食小卡</h3>
+  <div id="card-food" class="card-grid"></div>
   <p style="font-size:0.75rem;color:#aaa;margin-top:1.5rem;text-align:center;">共 <span id="card-count">0</span> 張 · 列印後剪開，每天帶當天那張即可</p>
 </div>
 </div>
