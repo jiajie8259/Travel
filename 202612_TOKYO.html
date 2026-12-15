@@ -238,6 +238,11 @@
     #card-section.hide-itin #card-grid, #card-section.hide-trans #card-trans, #card-section.hide-trans #card-trans-title,
     #card-section.hide-food #card-food, #card-section.hide-food #card-food-title { display:none !important; }
     .mini-card { break-inside: avoid; }
+    @page land { size: landscape; margin: 8mm; }
+    #card-trans, #card-food { page: land; }
+    .card-sec-title { page: land; }
+    #card-trans table, #card-food table { font-size: 0.7rem !important; }
+    #card-trans tr, #card-food tr { break-inside: avoid; }
     .mini-card {
       outline: 1.5px dashed #999 !important;
       outline-offset: 10px !important;
@@ -1612,10 +1617,10 @@
     <label><input type="checkbox" id="cs-food" checked onchange="cardsExtraRender()"> 🍜 美食</label>
   </div>
   <div id="card-grid" class="card-grid"></div>
-  <h3 class="card-sec-title" id="card-trans-title">🚃 交通小卡</h3>
-  <div id="card-trans" class="card-grid"></div>
-  <h3 class="card-sec-title" id="card-food-title">🍜 美食小卡</h3>
-  <div id="card-food" class="card-grid"></div>
+  <h3 class="card-sec-title" id="card-trans-title">🚃 交通</h3>
+  <div id="card-trans" class="card-print-block"></div>
+  <h3 class="card-sec-title" id="card-food-title">🍜 美食</h3>
+  <div id="card-food" class="card-print-block"></div>
   <p style="font-size:0.75rem;color:#aaa;margin-top:1.5rem;text-align:center;">共 <span id="card-count">0</span> 張 · 列印後剪開，每天帶當天那張即可</p>
 </div>
 </div>
