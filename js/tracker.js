@@ -673,7 +673,7 @@ function ledgerRender() {
     entries.forEach((e, idx) => all.push({
       spotId: `free-${day}`, idx, ...e,
       day: getSpotDay(day),
-      spotName: e.name,
+      spotName: (e.period && FREE_PERIODS[e.period] ? `[${FREE_PERIODS[e.period]}] ` : '') + e.name,
       isFree: true
     }))
   );
@@ -775,10 +775,24 @@ function ledgerDeleteEntry(spotId, idx) {
 /* ══════════════════════════════════════
    12. 自由記帳
    ══════════════════════════════════════ */
+// ── 時段（上午／下午／晚上）──
+const FREE_PERIODS = { am: '上午', pm: '下午', eve: '晚上' };
+let freePeriod = 'am';
+function freeDefaultPeriod() { const h = new Date().getHours(); return h < 12 ? 'am' : (h < 18 ? 'pm' : 'eve'); }
+function freeRenderPeriodSelector() {
+  const c = document.getElementById('free-period-selector'); if (!c) return;
+  c.innerHTML = Object.entries(FREE_PERIODS).map(([k, lbl]) => {
+    const on = k === freePeriod;
+    return `<button type="button" onclick="freeSelectPeriod('${k}')" style="flex:1;font-family:'DM Mono',monospace;font-size:0.78rem;padding:0.5rem 0;border-radius:6px;cursor:pointer;border:1.5px solid ${on ? 'var(--ink)' : '#ddd'};background:${on ? 'var(--ink)' : 'white'};color:${on ? '#f0c040' : 'var(--muted)'};font-weight:${on ? 700 : 400};">${lbl}</button>`;
+  }).join('');
+}
+function freeSelectPeriod(k) { freePeriod = k; freeRenderPeriodSelector(); }
 function freeModalOpen(day) {
   if (!trackerActive) trackerActivate();
   freePendingDay  = day;
   freeSelectedPay = 'eco';
+  freePeriod = freeDefaultPeriod();
+  freeRenderPeriodSelector();
   document.getElementById('free-modal-name').value   = '';
   document.getElementById('free-modal-amount').value = '';
   const cpInit = document.getElementById('free-modal-coupon'); if (cpInit) cpInit.value = '';
@@ -883,6 +897,7 @@ function freeModalConfirm() {
   }
   if (!freeLogs[freePendingDay]) freeLogs[freePendingDay] = [];
   const entry = { ...trackerMeta(), name, jpy, twd, rebate, payUsed: freeSelectedPay };
+  if (document.getElementById('free-period-selector')) entry.period = freePeriod;
   if (coupon > 0) entry.coupon = coupon; // 樂享券現抵（jpy 為已扣除後的實付）
   if (useBonus) entry.bonus = true;      // 滿額加碼活動
   freeLogs[freePendingDay].push(entry);
@@ -909,6 +924,7 @@ function freeRenderDayLogs(day) {
       : `<span class="fle-rebate">+NT$${e.rebate.toFixed(1)}</span>`;
     const chipStyle  = CHIPS()[e.payUsed] || '';
     return `<div class="free-log-entry">
+      ${e.period && FREE_PERIODS[e.period] ? `<span style="font-family:'DM Mono',monospace;font-size:0.58rem;color:#8b6b3d;background:#f3ead8;padding:0.1em 0.45em;border-radius:3px;white-space:nowrap;">${FREE_PERIODS[e.period]}</span>` : ''}
       <span class="fle-name">${e.name}</span>
       <span style="${chipStyle}; padding:0.1em 0.4em; border-radius:3px; font-family:'DM Mono',monospace; font-size:0.58rem; font-weight:700;">${cfg?.label || e.payUsed}</span>
       <span class="fle-jpy">¥${e.jpy.toLocaleString()}</span>
