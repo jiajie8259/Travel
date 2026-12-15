@@ -2144,7 +2144,7 @@ function cardsExtraRender() {
   };
   const tbl = id => { const t = document.getElementById(id); return t && (t.closest('.food-table-wrap') || t.parentElement.classList.contains('food-table-wrap') ? t.closest('.food-table-wrap') : (t.parentElement.tagName==='DIV' ? t.parentElement : t)); };
   const fl = document.getElementById('flight-display');
-  tg.innerHTML = clone(fl) + clone(tbl('trans-main-table'));
+  tg.innerHTML = clone(tbl('trans-main-table'));
   fg.innerHTML = clone(tbl('food-main-table'));
 }
 (function(){
