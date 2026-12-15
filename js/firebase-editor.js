@@ -2125,7 +2125,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 
-/* ── 隨身小卡：交通／美食 ── */
+/* ── 隨身小卡：交通／美食（照原頁面表格輸出，不含金額總計） ── */
 function cardsExtraRender() {
   const sec = document.getElementById('card-section');
   const tg = document.getElementById('card-trans'), fg = document.getElementById('card-food');
@@ -2134,28 +2134,18 @@ function cardsExtraRender() {
   sec.classList.toggle('hide-itin', !on('cs-itin'));
   sec.classList.toggle('hide-trans', !on('cs-trans'));
   sec.classList.toggle('hide-food', !on('cs-food'));
-  const esc = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const days = EC().days;
-  const fmtT = t => { if (!t) return ''; const d = String(t).replace(/\D/g,''); return d.length >= 4 ? d.slice(0,2)+':'+d.slice(2,4) : t; };
-  const dayInfo = d => { const it = (itineraryData||[]).find(x => x.day === d); return it && it.sub ? it.sub : ''; };
-  const build = (rows, rowHtml, empty) => {
-    const by = {}; rows.forEach(r => { (by[r.day||'—'] = by[r.day||'—'] || []).push(r); });
-    const keys = days.filter(d => by[d]).concat(Object.keys(by).filter(k => !days.includes(k)));
-    if (!keys.length) return `<div style="grid-column:1/-1;color:var(--muted);font-style:italic;padding:1rem;text-align:center;">${empty}</div>`;
-    return keys.map(k => `<div class="mini-card"><div class="mini-card-header"><div class="day-big">${esc(k)}</div><div class="day-info"><div>${esc(dayInfo(k))}</div></div></div><div class="mini-card-body">${by[k].map(rowHtml).join('')}</div></div>`).join('');
+  const clone = (el) => {
+    if (!el) return '';
+    const c = el.cloneNode(true);
+    c.querySelectorAll('tfoot').forEach(x => x.remove());
+    c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    c.removeAttribute('id');
+    return c.outerHTML;
   };
-  const sortedT = dayOrderSort(transRows, days), sortedF = dayOrderSort(foodRows, days);
-  const flight = dir => { try { return typeof cardsFlightLine === 'function' ? cardsFlightLine(dir) : ''; } catch(e) { return ''; } };
-  tg.innerHTML = build(sortedT, r => {
-    const t = [fmtT(r.depart), fmtT(r.arrive)].filter(Boolean).join(' → ');
-    const fare = (parseInt(r.fare)||0) > 0 ? ` · ¥${parseInt(r.fare).toLocaleString()}` : '';
-    return `<div class="item"><div class="item-dot" style="background:#2980b9"></div><div class="item-text">${esc(r.dest||r.line||'')}${t ? ` <span style="opacity:.7">${t}</span>` : ''}<div class="item-sub">${esc([r.line, r.route].filter(Boolean).join('｜'))}${fare}${r.note ? '｜'+esc(r.note) : ''}</div></div></div>`;
-  }, '— 尚無交通資料 —');
-  fg.innerHTML = build(sortedF, r => {
-    const items = ['A','B','C'].map(k => r['item'+k]).filter(Boolean).map(esc).join('、');
-    const meta = [r.hours, r.pay, r.booked && r.booked !== '不可訂位' ? r.booked : ''].filter(Boolean).map(esc).join('｜');
-    return `<div class="item"><div class="item-dot" style="background:#c0392b"></div><div class="item-text">${esc(r.name||'')}<div class="item-sub">${meta}${items ? (meta?'｜':'')+items : ''}${r.note ? '｜'+esc(r.note) : ''}</div></div></div>`;
-  }, '— 尚無美食資料 —');
+  const tbl = id => { const t = document.getElementById(id); return t && (t.closest('.food-table-wrap') || t.parentElement.classList.contains('food-table-wrap') ? t.closest('.food-table-wrap') : (t.parentElement.tagName==='DIV' ? t.parentElement : t)); };
+  const fl = document.getElementById('flight-display');
+  tg.innerHTML = clone(fl) + clone(tbl('trans-main-table'));
+  fg.innerHTML = clone(tbl('food-main-table'));
 }
 (function(){
   ['cardsRender','transRender','foodRender'].forEach(n => {
