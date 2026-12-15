@@ -234,7 +234,11 @@
 
     /* 小卡外觀（框線／圓角／間距）完全不變，只在外圍加虛線當剪裁參考線 */
     .card-grid { grid-template-columns: repeat(2, 1fr) !important; }
-    .card-sec-title { break-before: page; margin: 0 0 0.8rem; }
+    .card-sec-title { margin: 0 0 0.8rem; border-top: none !important; padding-top: 0 !important; }
+    #card-section:not(.hide-itin) #card-trans-title { break-before: page; }
+    #card-section:not(.hide-itin) #card-food-title,
+    #card-section:not(.hide-trans) #card-food-title { break-before: page; }
+    #card-section.hide-itin #card-head { display: none !important; }
     #card-section.hide-itin #card-grid, #card-section.hide-trans #card-trans, #card-section.hide-trans #card-trans-title,
     #card-section.hide-food #card-food, #card-section.hide-food #card-food-title { display:none !important; }
     .mini-card { break-inside: avoid; }
@@ -1606,7 +1610,7 @@
 
 <div id="cards" class="tab-panel">
 <div id="card-section">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:2rem;">
+  <div id="card-head" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:2rem;">
     <h2 style="margin:0;">✂ 隨身小卡 — 每天一張，列印後剪開攜帶</h2>
     <button onclick="window.print()" style="font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;padding:0.45rem 1rem;border:1.5px solid var(--ink);border-radius:4px;background:transparent;cursor:pointer;color:var(--ink);transition:all 0.15s;flex-shrink:0;">🖨 列印小卡</button>
   </div>
