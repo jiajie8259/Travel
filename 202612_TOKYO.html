@@ -806,7 +806,7 @@
     display: none;
   }
   .tracker-bar.visible { display: block; }
-  .tracker-bar-inner { max-width: 960px; margin: 0 auto; }
+  .tracker-bar-inner { max-width: 1200px; margin: 0 auto; }
   .tracker-title {
     font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.14em;
     text-transform: uppercase; color: #f0c040; margin-bottom: 0.6rem;
@@ -1224,6 +1224,10 @@
 <div class="free-modal-overlay" id="free-modal">
   <div class="free-modal-box">
     <div class="free-modal-title">✏️ 新增消費</div>
+    <div class="free-modal-field">
+      <label class="free-modal-label">時段</label>
+      <div id="free-period-selector" style="display:flex;gap:0.4rem;"></div>
+    </div>
     <div class="free-modal-field">
       <label class="free-modal-label" for="free-modal-name">消費地點 / 說明</label>
       <input class="free-modal-input" id="free-modal-name" type="text" placeholder="例：便利商店、路邊小吃…" maxlength="30">
@@ -1904,30 +1908,13 @@
       <button style="font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;padding:0.55rem 1.2rem;border:none;border-radius:4px;cursor:pointer;background:var(--ink);color:#f0c040;border:1px solid #444;white-space:nowrap;" onclick="trackerActivate()">開始追蹤 →</button>
     </div>
 
-    <!-- ⚠ 現金警示 -->
-    <div class="itin-alert-box">
-      ⚠️ <strong style="color:var(--red);">部分商店街小攤可能只收現金！</strong>
-      建議出發前備好當地現金以備不時之需。<br>
-      各據點支付建議待行程確認後補充。
-    </div>
-
     <!-- D1–D5 待補充 -->
         <div class="itin-day">
       <div class="itin-day-head">
         <div class="itin-day-num">D1</div>
         <div class="itin-day-meta">
-          <div class="itin-day-title">12/17（四）抵達日本</div>
-          <div class="itin-day-sub">✈ 出發 → 抵達當地</div>
+          <div class="itin-day-title">12/17（四）</div>
         </div>
-      </div>
-      <div class="period-lbl">交通</div>
-      <div class="spot-row">
-        <div class="spot-ico">🚃</div>
-        <div class="spot-body">
-          <div class="spot-name">機場 → 市區交通（待確認）</div>
-          <div class="spot-note">待確認交通方式及支付建議</div>
-        </div>
-        <div class="pay-col"><span class="pb pb-cash">💴 待確認</span></div>
       </div>
       <!-- D1 自由記帳 -->
       <div class="free-log-strip" id="free-strip-d1" data-day="d1">
@@ -1943,8 +1930,7 @@
       <div class="itin-day-head">
         <div class="itin-day-num">D2</div>
         <div class="itin-day-meta">
-          <div class="itin-day-title">12/18（五）待確認</div>
-          <div class="itin-day-sub">待補充</div>
+          <div class="itin-day-title">12/18（五）</div>
         </div>
       </div>
       <!-- D2 自由記帳 -->
@@ -1961,8 +1947,7 @@
       <div class="itin-day-head">
         <div class="itin-day-num">D3</div>
         <div class="itin-day-meta">
-          <div class="itin-day-title">12/19（六）待確認</div>
-          <div class="itin-day-sub">待補充</div>
+          <div class="itin-day-title">12/19（六）</div>
         </div>
       </div>
       <!-- D3 自由記帳 -->
@@ -1979,18 +1964,8 @@
       <div class="itin-day-head">
         <div class="itin-day-num">D4</div>
         <div class="itin-day-meta">
-          <div class="itin-day-title">12/20（日）返程日</div>
-          <div class="itin-day-sub">✈ 當地 → 返程台灣</div>
+          <div class="itin-day-title">12/20（日）</div>
         </div>
-      </div>
-      <div class="period-lbl">交通</div>
-      <div class="spot-row">
-        <div class="spot-ico">✈️</div>
-        <div class="spot-body">
-          <div class="spot-name">市區 → 機場交通（待確認）</div>
-          <div class="spot-note">待確認交通方式及支付建議</div>
-        </div>
-        <div class="pay-col"><span class="pb pb-cash">💴 待確認</span></div>
       </div>
       <!-- D4 自由記帳 -->
       <div class="free-log-strip" id="free-strip-d4" data-day="d4">
@@ -2012,14 +1987,6 @@
           <tr><td colspan="5" style="text-align:center;color:var(--muted);font-style:italic;padding:1.5rem;">— 待補充 —</td></tr>
         </tbody>
       </table>
-    </div>
-    <div class="itin-note-box">
-      <strong>💡 東京行額度分配建議（初稿）</strong><br>
-      🐻 熊本熊 6% → BicCamera・Yodobashi・松本清・唐吉軻德・大國藥妝・無印良品・UNIQLO・GU 等指定通路<br>
-      🌿 星展eco 3.5% → 百貨公司・一般餐廳・大型商場・便利商店<br>
-      🟢 PayPay-全支付 3.5% → 商店街小店・小型咖啡館（每筆最高回饋35點）；單筆滿NT$3,000另享4%<br>
-      🟡 CUBE冬日遊 2% → Suica／ICOCA 加值（Apple 錢包）、無上限備用<br>
-      詳細支付建議待行程確認後補充。
     </div>
   </div>
   <!-- ── Sub panel 1: 場域建議 ── -->
