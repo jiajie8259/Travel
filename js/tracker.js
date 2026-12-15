@@ -185,19 +185,36 @@ function trackerSignature(d) {
   const sk  = Object.keys(d.skip || {}).sort().map(i => i + ':' + d.skip[i].v + ':' + d.skip[i].ts).join(',');
   return ids + '|' + del + '|' + sk;
 }
+// 單筆回饋計算：cfg.txnCap＝每筆回饋上限；cfg.bonus＝滿額加碼活動（獨立累積額度 cfg.bonus.cap）
+function trackerCalcRebate(key, twd, used, useBonus, bonusUsed) {
+  const cfg = CAPS()[key];
+  if (!cfg || cfg.noRebate) return 0;
+  if (useBonus && cfg.bonus) return Math.min(twd * cfg.bonus.rate, Math.max(0, cfg.bonus.cap - (bonusUsed || 0)));
+  let full = twd * cfg.rate;
+  if (cfg.txnCap) full = Math.min(full, cfg.txnCap);
+  return cfg.unlimited ? full : Math.min(full, Math.max(0, cfg.cap - (used || 0)));
+}
+function trackerBonusUsedAmt(key) {
+  let sum = 0;
+  const add = a => a.forEach(e => { if (e.bonus && e.payUsed === key) sum += e.rebate || 0; });
+  Object.values(trackerLogs).forEach(add); Object.values(freeLogs).forEach(add);
+  return sum;
+}
 // 合併結果寫回記憶體狀態，並依時間順序重算各卡回饋（上限卡以時間先後分配額度）
 function trackerApplyMerged(m) {
   const sorted = [...m.entries].sort((x, y) => (x.ts - y.ts) || (x.id < y.id ? -1 : 1));
   const used = Object.fromEntries(Object.keys(CAPS()).map(k => [k, 0]));
+  const bonusUsed = {};
   const logs = {}, free = {};
   sorted.forEach(src => {
     const { k, g, ...e } = src;
     const cfg = CAPS()[e.payUsed];
     if (!cfg || cfg.noRebate) e.rebate = 0;
     else {
-      const full = e.twd * cfg.rate;
-      e.rebate = cfg.unlimited ? full : Math.min(full, Math.max(0, cfg.cap - (used[e.payUsed] || 0)));
-      used[e.payUsed] = (used[e.payUsed] || 0) + e.rebate;
+      const isB = !!(e.bonus && cfg.bonus);
+      e.rebate = trackerCalcRebate(e.payUsed, e.twd, used[e.payUsed], isB, bonusUsed[e.payUsed]);
+      if (isB) bonusUsed[e.payUsed] = (bonusUsed[e.payUsed] || 0) + e.rebate;
+      else used[e.payUsed] = (used[e.payUsed] || 0) + e.rebate;
     }
     const tgt = k === 'f' ? free : logs;
     (tgt[g] = tgt[g] || []).push(e);
@@ -570,8 +587,7 @@ function trackerConfirmLog() {
   const twd         = jpy * TRACKER_JPY_TWD_LIVE;
   let rebate = 0;
   if (!payCfg.noRebate) {
-    const max = payCfg.unlimited ? twd * payCfg.rate : Math.max(0, payCfg.cap - (trackerUsed[selectedKey] || 0));
-    rebate = Math.min(twd * payCfg.rate, max);
+    rebate = trackerCalcRebate(selectedKey, twd, trackerUsed[selectedKey], false, 0);
     if (!trackerUsed[selectedKey]) trackerUsed[selectedKey] = 0;
     trackerUsed[selectedKey] += rebate;
   }
@@ -766,6 +782,7 @@ function freeModalOpen(day) {
   document.getElementById('free-modal-name').value   = '';
   document.getElementById('free-modal-amount').value = '';
   const cpInit = document.getElementById('free-modal-coupon'); if (cpInit) cpInit.value = '';
+  const bnInit = document.getElementById('free-modal-bonus'); if (bnInit) bnInit.checked = false;
   freeRenderPaySelector();
   freeModalUpdatePreview();
   document.getElementById('free-modal').classList.add('open');
@@ -801,6 +818,22 @@ function freeGetCoupon(jpy) {
   const c = parseFloat(document.getElementById('free-modal-coupon')?.value) || 0;
   return Math.min(Math.max(0, c), jpy);
 }
+// 滿額加碼活動（例：全支付單筆滿 NT$3,000 享 4%，每帳號累積上限 120 點）
+function freeBonusEligible(twd) {
+  const cfg = CAPS()[freeSelectedPay];
+  return !!(cfg && cfg.bonus && twd >= cfg.bonus.minTwd && trackerBonusUsedAmt(freeSelectedPay) < cfg.bonus.cap);
+}
+function freeBonusChecked(twd) {
+  const f = document.getElementById('free-bonus-field');
+  const ok = freeBonusEligible(twd);
+  if (f) f.style.display = ok ? '' : 'none';
+  const lbl = document.getElementById('free-bonus-remain');
+  const cfg = CAPS()[freeSelectedPay];
+  if (lbl && ok) lbl.textContent = `加碼額度剩 ${Math.max(0, cfg.bonus.cap - trackerBonusUsedAmt(freeSelectedPay)).toFixed(0)} / ${cfg.bonus.cap} 點`;
+  const cb = document.getElementById('free-modal-bonus');
+  if (!ok && cb) cb.checked = false;
+  return !!(ok && cb && cb.checked);
+}
 function freeSelectPay(key) {
   freeSelectedPay = key;
   freeRenderPaySelector();
@@ -813,18 +846,19 @@ function freeModalUpdatePreview() {
   const jpy     = jpyGross - coupon; // 實付金額（回饋與已刷皆以實付計）
   const cfg     = CAPS()[freeSelectedPay];
   const preview = document.getElementById('free-modal-preview');
-  if (!cfg || jpyGross === 0) { preview.innerHTML = ''; return; }
+  if (!cfg || jpyGross === 0) { preview.innerHTML = ''; freeBonusChecked(0); return; }
   const twd = jpy * TRACKER_JPY_TWD_LIVE;
   const couponHtml = coupon > 0
     ? `<div style="font-size:0.7rem;color:#555;margin-bottom:0.2rem;">原價 ¥${jpyGross.toLocaleString()} − 樂享券 ¥${coupon.toLocaleString()} ＝ 實付 <strong>¥${jpy.toLocaleString()}</strong></div>` : '';
   const couponWarn = (coupon > 0 && (jpyGross < 1000 || coupon > 200))
     ? `<div style="font-size:0.65rem;color:#b8680b;margin-top:0.2rem;">⚠ 依券規則：單筆滿¥1,000才可使用，每張最高折抵¥200，請確認金額</div>` : '';
   if (cfg.noRebate) {
+    freeBonusChecked(0);
     preview.innerHTML = `${couponHtml}≒ NT$${Math.round(twd).toLocaleString()} · 無回饋`;
     return;
   }
-  const maxRebate = cfg.unlimited ? Infinity : Math.max(0, cfg.cap - (trackerUsed[freeSelectedPay] || 0));
-  const rebate    = Math.min(twd * cfg.rate, maxRebate);
+  const useBonus  = freeBonusChecked(twd);
+  const rebate    = trackerCalcRebate(freeSelectedPay, twd, trackerUsed[freeSelectedPay], useBonus, trackerBonusUsedAmt(freeSelectedPay));
   const condWarn  = cfg.condNote
     ? `<div style="font-size:0.65rem;color:#b8680b;margin-top:0.2rem;">⚠ ${cfg.condNote}</div>` : '';
   preview.innerHTML = `${couponHtml}≒ NT$${Math.round(twd).toLocaleString()} · 回饋 <strong style="color:#27ae60;">NT$${rebate.toFixed(1)}</strong>${couponWarn}${condWarn}`;
@@ -838,11 +872,11 @@ function freeModalConfirm() {
   if (jpy <= 0) { alert('樂享券現抵金額不可大於或等於消費金額！'); return; }
   const cfg = CAPS()[freeSelectedPay];
   const twd = jpy * TRACKER_JPY_TWD_LIVE;
-  let rebate = 0;
+  let rebate = 0, useBonus = false;
   if (!cfg.noRebate) {
-    const max = cfg.unlimited ? twd * cfg.rate : Math.max(0, cfg.cap - (trackerUsed[freeSelectedPay] || 0));
-    rebate = Math.min(twd * cfg.rate, max);
-    trackerUsed[freeSelectedPay] = (trackerUsed[freeSelectedPay] || 0) + rebate;
+    useBonus = freeBonusChecked(twd);
+    rebate = trackerCalcRebate(freeSelectedPay, twd, trackerUsed[freeSelectedPay], useBonus, trackerBonusUsedAmt(freeSelectedPay));
+    if (!useBonus) trackerUsed[freeSelectedPay] = (trackerUsed[freeSelectedPay] || 0) + rebate;
     trackerSaveState();
     trackerUpdateDashboard(freeSelectedPay);
     trackerRenderAllSpotStatuses();
@@ -850,6 +884,7 @@ function freeModalConfirm() {
   if (!freeLogs[freePendingDay]) freeLogs[freePendingDay] = [];
   const entry = { ...trackerMeta(), name, jpy, twd, rebate, payUsed: freeSelectedPay };
   if (coupon > 0) entry.coupon = coupon; // 樂享券現抵（jpy 為已扣除後的實付）
+  if (useBonus) entry.bonus = true;      // 滿額加碼活動
   freeLogs[freePendingDay].push(entry);
   freeLogsSave();
   if (!cfg.noRebate) trackerUpdateDashboard(freeSelectedPay);
@@ -878,6 +913,7 @@ function freeRenderDayLogs(day) {
       <span style="${chipStyle}; padding:0.1em 0.4em; border-radius:3px; font-family:'DM Mono',monospace; font-size:0.58rem; font-weight:700;">${cfg?.label || e.payUsed}</span>
       <span class="fle-jpy">¥${e.jpy.toLocaleString()}</span>
       ${e.coupon ? `<span style="font-family:'DM Mono',monospace;font-size:0.58rem;color:#b8680b;white-space:nowrap;" title="已扣除樂享券現抵">🎟 券-¥${e.coupon.toLocaleString()}</span>` : ''}
+      ${e.bonus ? `<span style="font-family:'DM Mono',monospace;font-size:0.58rem;color:#06966b;white-space:nowrap;" title="一次性加碼">★加碼${Math.round((cfg?.bonus?.rate||0)*1000)/10}%</span>` : ''}
       ${rebateHtml}
       <button class="log-del" onclick="freeDeleteEntry('${day}',${i})" title="刪除">✕</button>
     </div>`;
